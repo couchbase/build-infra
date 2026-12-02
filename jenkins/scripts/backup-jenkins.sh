@@ -83,6 +83,12 @@ set -e
 
 if [[ "$DAYOFWEEK" == "Sun" && -n "$FULL_BACKUP_DIR" ]]; then
    echo "Starting full backup at $(/bin/date)"
-   nice -n 19 rsync -au ${JENKINS_DATA} ${JENKINS_JOBS} ${FULL_BACKUP_DIR}
+   nice -n 19 rsync -au \
+    --exclude='/tools/' \
+       --exclude='luceneIndex' \
+       --exclude='plugins.*/' \
+       --exclude='config-history/scriptApproval' \
+       --exclude='plugins/cloudbees-disk-usage-simple*' \
+       ${JENKINS_DATA} ${JENKINS_JOBS} ${FULL_BACKUP_DIR}
    echo "Full backup finished at $(/bin/date)"
 fi

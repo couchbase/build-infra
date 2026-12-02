@@ -1,6 +1,12 @@
 backup/*
 workspace/*
 fingerprints/*
+tools
+plugins.*
+luceneIndex
+config-history/scriptApproval
+plugins/cloudbees-disk-usage-simple*
+jobs/*/indexing
 jobs/*/workspace*
 jobs/*/builds/*/log
 jobs/*/builds/*/archive
