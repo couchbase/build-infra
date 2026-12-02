@@ -1,0 +1,11 @@
+[grpc]
+  address = ["tcp://0.0.0.0:2378"]
+
+[worker.oci]
+  enabled = true
+  gc = true
+  # Two workers per daemon; both daemons share the 6-core, 12 GB Colima VM.
+  max-parallelism = {{ buildkit_max_parallelism }}
+
+  # Each daemon retains up to this cache size.
+  gckeepstorage = "{{ buildkit_keep_storage }}"

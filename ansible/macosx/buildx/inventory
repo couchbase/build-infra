@@ -1,0 +1,6 @@
+[buildx]
+macmini ansible_host=172.23.113.167
+
+[buildx:vars]
+ansible_connection=ssh
+ansible_ssh_user=couchbase

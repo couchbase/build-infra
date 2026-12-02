@@ -1,0 +1,22 @@
+global
+  log stdout format raw local0
+  maxconn 1024
+
+defaults
+  log global
+  mode tcp
+  option tcplog
+  timeout connect 5s
+  timeout client  1h
+  timeout server  1h
+
+frontend buildkit_arm64
+  bind 0.0.0.0:{{ buildkit_load_balancer_port }}
+  default_backend buildkit_arm64_nodes
+
+backend buildkit_arm64_nodes
+  balance leastconn
+  option tcp-check
+{% for daemon in buildkit_daemons %}
+  server {{ daemon.name }} 127.0.0.1:{{ daemon.port }} check inter 2s fall 3 rise 2
+{% endfor %}

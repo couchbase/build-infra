@@ -1,0 +1,152 @@
+---
+- hosts: all
+  user: "{{ ansible_ssh_user }}"
+  gather_facts: true
+
+  vars_files:
+    - vars/main.yml
+
+  environment:
+    PATH: "/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+
+  tasks:
+    - name: Require Apple Silicon macOS
+      assert:
+        that:
+          - ansible_system == "Darwin"
+          - ansible_architecture == "arm64"
+        fail_msg: "This playbook requires Apple Silicon macOS"
+
+    - name: Check whether Homebrew is installed
+      stat:
+        path: /opt/homebrew/bin/brew
+      register: homebrew_binary
+
+    - name: Check for Xcode Command Line Tools
+      command: xcode-select -p
+      register: command_line_tools
+      changed_when: false
+      failed_when: false
+      when: not homebrew_binary.stat.exists
+
+    - name: Require Xcode Command Line Tools before installing Homebrew
+      assert:
+        that:
+          - command_line_tools.rc == 0
+        fail_msg: >-
+          Install Apple's Xcode Command Line Tools on the Mac first
+          (run `xcode-select --install`), then rerun this playbook.
+      when: not homebrew_binary.stat.exists
+
+    - name: Prepare Apple Silicon Homebrew prefix
+      file:
+        path: /opt/homebrew
+        state: directory
+        owner: "{{ ansible_ssh_user }}"
+        group: staff
+        mode: "0755"
+      become: true
+      when: not homebrew_binary.stat.exists
+
+    - name: Install Homebrew
+      shell: /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+      environment:
+        NONINTERACTIVE: "1"
+      args:
+        creates: /opt/homebrew/bin/brew
+      when: not homebrew_binary.stat.exists
+
+    - name: Disable sleep and enable automatic restart
+      shell: |
+        pmset -a sleep 0
+        pmset -a disablesleep 1
+        pmset -a autorestart 1
+      become: true
+
+    - name: Create BuildKit directories
+      file:
+        path: "{{ item }}"
+        state: directory
+        owner: "{{ ansible_ssh_user }}"
+        group: staff
+        mode: "0755"
+      loop:
+        - "/Users/{{ ansible_ssh_user }}/buildkit"
+
+    - name: Install Buildx host tools with Homebrew
+      command: brew install colima docker lima haproxy
+
+    - name: Create Colima Lima configuration directory
+      file:
+        path: "/Users/{{ ansible_ssh_user }}/.colima/_lima/_config"
+        state: directory
+        owner: "{{ ansible_ssh_user }}"
+        group: staff
+        mode: "0755"
+
+    - name: Create Colima port forwarding override
+      copy:
+        dest: "/Users/{{ ansible_ssh_user }}/.colima/_lima/_config/override.yaml"
+        owner: "{{ ansible_ssh_user }}"
+        group: staff
+        mode: "0644"
+        content: |
+          portForwards:
+            - guestIPMustBeZero: true
+              hostIP: "0.0.0.0"
+
+    - name: Check Colima status
+      shell: colima status
+      register: colima_status
+      changed_when: false
+      failed_when: false
+
+    - name: Start Colima
+      shell: >-
+        colima start
+        --cpu {{ colima_cpu }}
+        --memory {{ colima_memory }}
+        --disk {{ colima_disk }}
+        --vm-type {{ colima_vm_type }}
+        --mount-type {{ colima_mount_type }}
+      when: colima_status.rc != 0
+
+    - name: Write BuildKit daemon configuration
+      template:
+        src: files/buildkitd.toml.j2
+        dest: "/Users/{{ ansible_ssh_user }}/buildkit/buildkitd.toml"
+        owner: "{{ ansible_ssh_user }}"
+        group: staff
+        mode: "0644"
+
+    - name: Pull BuildKit image
+      shell: docker pull moby/buildkit:buildx-stable-1
+      changed_when: false
+
+    - name: Install BuildKit startup script
+      template:
+        src: files/start-buildkitd-arm64.sh.j2
+        dest: "/Users/{{ ansible_ssh_user }}/buildkit/start-buildkitd-arm64-1.sh"
+        owner: "{{ ansible_ssh_user }}"
+        group: staff
+        mode: "0755"
+
+    - name: Start or restart BuildKit daemons
+      shell: "/Users/{{ ansible_ssh_user }}/buildkit/start-buildkitd-arm64-1.sh"
+      changed_when: true
+
+    - name: Configure BuildKit HAProxy frontend
+      template:
+        src: files/haproxy.cfg.j2
+        dest: /opt/homebrew/etc/haproxy.cfg
+        owner: "{{ ansible_ssh_user }}"
+        group: staff
+        mode: "0644"
+
+    - name: Validate HAProxy configuration
+      command: haproxy -c -f /opt/homebrew/etc/haproxy.cfg
+      changed_when: false
+
+    - name: Restart HAProxy service
+      command: brew services restart haproxy
+      changed_when: true

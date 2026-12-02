@@ -1,0 +1,17 @@
+#!/bin/zsh
+
+set -e
+
+{% for daemon in buildkit_daemons %}
+if docker inspect {{ daemon.name }} >/dev/null 2>&1; then
+  docker restart {{ daemon.name }}
+else
+  docker run -d --name {{ daemon.name }} --restart=always --privileged \
+    -p {{ daemon.port }}:{{ daemon.port }} \
+    -v ~/buildkit/buildkitd.toml:/etc/buildkit/buildkitd.toml:ro \
+    -v {{ daemon.name }}:/var/lib/buildkit \
+    moby/buildkit:buildx-stable-1 \
+    --addr tcp://0.0.0.0:{{ daemon.port }}
+fi
+
+{% endfor %}

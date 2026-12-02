@@ -43,7 +43,7 @@ services:
     # Historically, this was the agent used for
     # couchbase-k8s-microservice builds, so it still has
     # operator-specific Jenkins labels.
-    image: couchbasebuild/buildx:20260827
+    image: couchbasebuild/buildx:20261201
     user: couchbase
     environment:
       - "JENKINS_SLAVE_NAME=buildx"
@@ -52,6 +52,9 @@ services:
       - "NODE_CLASS=build buildx"
       - *node-product
       - *repo-url
+      - "MACMINI_HOST=buildx-arm64-01.build.couchbase.com"
+      - "MACMINI_ARM64_LB_PORT=1235"
+      - "BUILDKIT_IMAGE=moby/buildkit:v0.35.1"
     volumes: *default-buildx-volumes
     configs:
       - *cfg-jenkins-master-username
@@ -60,7 +63,7 @@ services:
       - *sec-profile-sync
     deploy:
       <<: *default-buildx-deploy
-      replicas: 2
+      replicas: 3
 
   zzz-buildx:
     image: couchbasebuild/zzz-lightweight:20260506

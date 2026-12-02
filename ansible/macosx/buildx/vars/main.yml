@@ -1,0 +1,17 @@
+---
+colima_cpu: 6
+# Leave 4 GB for macOS, Docker Desktop components, and HAProxy.
+colima_memory: 12
+# Leave host-disk headroom; BuildKit's two 60 GB cache limits total 120 GB.
+colima_disk: 160
+colima_vm_type: vz
+colima_mount_type: virtiofs
+
+buildkit_max_parallelism: 2
+buildkit_keep_storage: "60GB"
+buildkit_load_balancer_port: 1235
+buildkit_daemons:
+  - name: buildkitd-arm64-1
+    port: 1234
+  - name: buildkitd-arm64-2
+    port: 6789
