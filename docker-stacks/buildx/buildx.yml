@@ -23,6 +23,13 @@ x-shared-refs:
 
 # Shared deploy bits for buildx-family agents; replicas overridden per-service
 x-default-buildx-deploy: &default-buildx-deploy
+  restart_policy:
+    # Cap restart churn if a node is genuinely unreachable (as opposed
+    # to a transient GC pause/blip), instead of restart-looping every
+    # ~5s and hammering the Jenkins master with re-registrations.
+    delay: 60s
+    max_attempts: 5
+    window: 300s
   placement:
     constraints:
       - node.labels.role==docker-buildx
@@ -37,13 +44,14 @@ x-default-buildx-volumes: &default-buildx-volumes
   - "latestbuilds:/latestbuilds"
   - "releases:/releases"
   - "buildteam:/buildteam"
+  - "/home/couchbase/healthcheck:/home/couchbase/healthcheck"
 
 services:
   buildx:
     # Historically, this was the agent used for
     # couchbase-k8s-microservice builds, so it still has
     # operator-specific Jenkins labels.
-    image: couchbasebuild/buildx:20261201
+    image: couchbasebuild/buildx:20261205
     user: couchbase
     environment:
       - "JENKINS_SLAVE_NAME=buildx"

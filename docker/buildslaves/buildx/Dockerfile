@@ -31,5 +31,9 @@ COPY build/couchbuilder_start.sh /usr/sbin/
 COPY build/swarm*.properties /
 COPY build/buildx.sh /usr/sbin/couchhook.d/
 
+# Enable disk-checking healthcheck
+COPY build/healthcheck.sh /usr/sbin/healthcheck.sh
+HEALTHCHECK --interval=90s --retries=10 --timeout=120s --start-period=60s CMD /usr/sbin/healthcheck.sh
+
 USER couchbase
 RUN mkdir -p /home/couchbase/jenkins/workspace /home/couchbase/.cbdepscache /home/couchbase/.cbdepcache/ /home/couchbase/.ccache

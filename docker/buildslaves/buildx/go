@@ -8,6 +8,7 @@ CMAKE_VERSION=4.2.3
 mkdir -p build
 
 cp ../util/couchbuilder_transition_start.sh build/couchbuilder_start.sh
+cp ../util/healthcheck.sh build/healthcheck.sh
 cp ../util/hooks/buildx.sh build/buildx.sh
 cp ../util/swarm*.properties build
 
