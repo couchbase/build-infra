@@ -49,6 +49,10 @@ services:
 # -XX:MaxRAMPercentage=70: without it the JVM caps heap at 25% of the
 # container's 9G limit (~2.25G); this container runs only Jenkins, so give
 # the heap ~6.3G and leave the rest for metaspace, thread stacks, etc.
+# hudson.slaves.ChannelPinger.pingIntervalSeconds/pingTimeoutSeconds
+# (defaults 300/240): ping agents every 60s, but tolerate up to 600s for a
+# slow-to-respond agent to answer before dropping it
+# -XX:MaxRAMPercentage=70: without it the JVM caps heap at 25% of the
 # -XX:+HeapDumpOnOutOfMemoryError: leave a dump in /var/jenkins_home
 # showing what filled the heap (roughly heap-sized; delete once reviewed).
 # -Xlog:gc*,safepoint: keep rotating GC/safepoint diagnostics in
@@ -57,7 +61,7 @@ services:
 # -XX:NativeMemoryTracking=summary: allow jcmd VM.native_memory to report
 # heap, metaspace, threads, code cache, and native-memory use.
     environment:
-      - "JAVA_OPTS=-Dhudson.model.ParametersAction.keepUndefinedParameters=true -Dhudson.security.csrf.requestfield=Jenkins-Crumb -Dhudson.TcpSlaveAgentListener.hostName=mega4.build.couchbase.com -XX:MaxRAMPercentage=70 -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/var/jenkins_home/java_pid%p.hprof -XX:+ExitOnOutOfMemoryError -XX:ErrorFile=/var/jenkins_home/hs_err_pid%p.log -XX:NativeMemoryTracking=summary -Xlog:gc*,safepoint=info:file=/var/jenkins_home/gc-safepoint.log:time,uptime,pid,tags:filecount=10,filesize=10m"
+      - "JAVA_OPTS=-Dhudson.model.ParametersAction.keepUndefinedParameters=true -Dhudson.security.csrf.requestfield=Jenkins-Crumb -Dhudson.TcpSlaveAgentListener.hostName=mega4.build.couchbase.com -Dhudson.slaves.ChannelPinger.pingIntervalSeconds=60 -Dhudson.slaves.ChannelPinger.pingTimeoutSeconds=600 -XX:MaxRAMPercentage=70 -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/var/jenkins_home/java_pid%p.hprof -XX:+ExitOnOutOfMemoryError -XX:ErrorFile=/var/jenkins_home/hs_err_pid%p.log -XX:NativeMemoryTracking=summary -Xlog:gc*,safepoint=info:file=/var/jenkins_home/gc-safepoint.log:time,uptime,pid,tags:filecount=10,filesize=10m"
       - "JENKINS_OPTS=--sessionTimeout=1440 --sessionEviction=14400"
 
 networks:

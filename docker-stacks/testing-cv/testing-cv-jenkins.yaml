@@ -1,9 +1,9 @@
 version: '3.5'
 
 # Suggested deployment command:
-#  docker --host mega4.build.couchbase.com stack deploy --with-registry-auth -c cv-jenkins.yaml cv
-# All services, networks, etc. will then get an "cv_" prefix,
-# eg. "cv_jenkins"
+#  docker --host mega4.build.couchbase.com stack deploy --with-registry-auth -c testing-cv-jenkins.yaml testingcvjenkins
+# All services, networks, etc. will then get an "testingcvjenkins_" prefix,
+# eg. "testingcvjenkins_jenkins"
 
 services:
 
@@ -42,11 +42,24 @@ services:
 # See https://stackoverflow.com/a/39965700/1425601 and
 # https://www.jenkins.io/doc/book/managing/system-properties/ for information
 # about hudson.TcpSlaveAgentListener.hostName .
+# hudson.slaves.ChannelPinger.pingIntervalSeconds/pingTimeoutSeconds
+# (defaults 300/240): ping agents every 60s, but tolerate up to 600s for a
+# slow-to-respond agent to answer before dropping it
+# -XX:MaxRAMPercentage=70: without it the JVM caps heap at 25% of the
+# container's 7G limit (~1.75G); this container runs only Jenkins, so give
+# the heap ~4.9G and leave the rest for metaspace, thread stacks, etc.
+# -XX:+HeapDumpOnOutOfMemoryError: leave a dump in /var/jenkins_home
+# showing what filled the heap (roughly heap-sized; delete once reviewed).
     environment:
       JAVA_OPTS: >-
           -Dhudson.model.ParametersAction.keepUndefinedParameters=true
           -Dhudson.security.csrf.requestfield=Jenkins-Crumb
           -Dhudson.TcpSlaveAgentListener.hostName=mega4.build.couchbase.com
+          -Dhudson.slaves.ChannelPinger.pingIntervalSeconds=60
+          -Dhudson.slaves.ChannelPinger.pingTimeoutSeconds=600
+          -XX:MaxRAMPercentage=70
+          -XX:+HeapDumpOnOutOfMemoryError
+          -XX:HeapDumpPath=/var/jenkins_home
 
 networks:
   jenkins:
